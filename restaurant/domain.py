@@ -2,8 +2,10 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 
 class RestaurantError(Exception):
+    """Base class for errors"""
 
 class OrderValidationError(RestaurantError):
+    """Raised when an order is not accessible"""
 
 class OrderStatus:
     PLACED = "PLACED"
