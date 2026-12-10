@@ -3,8 +3,8 @@ from typing import Generic, TypeVar
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
-from .domain import OrderDraft, OrderStatus
-from .models import (
+from ..domain import OrderDraft, OrderStatus
+from ..models import (
     Category,
     KitchenTicket,
     MenuItem,
