@@ -2,10 +2,12 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 
 class RestaurantError(Exception):
-    """Base class for errors"""
+    """Base class for errors that should be shown to the user."""
+
 
 class OrderValidationError(RestaurantError):
-    """Raised when an order is not accessible"""
+    """Raised when an order (or a part of it) is not acceptable."""
+
 
 class OrderStatus:
     PLACED = "PLACED"
@@ -18,7 +20,7 @@ class OrderStatus:
 
     TRANSITIONS = {
         PLACED: {PREPARING, CANCELLED},
-        PREPARING: {READY,  CANCELLED},
+        PREPARING: {READY, CANCELLED},
         READY: {SERVED},
         SERVED: set(),
         CANCELLED: set(),
@@ -32,8 +34,11 @@ class OrderStatus:
     def next_options(cls, current: str) -> list[str]:
         return [s for s in cls.ALL if s in cls.TRANSITIONS.get(current, set())]
 
-@dataclass 
+
+@dataclass
 class OrderLine:
+    """One dish in an order draft, already priced with its customizations."""
+
     menu_item_id: int
     name: str
     kind: str
@@ -46,10 +51,13 @@ class OrderLine:
 
     @property
     def line_total_cents(self) -> int:
-        return self.unit_price_cents + self.quantity
+        return self.unit_price_cents * self.quantity
 
-@dataclass 
+
+@dataclass
 class OrderDraft:
+    """An order that has been assembled but not yet validated or saved."""
+
     table_id: int | None
     lines: list[OrderLine]
     notes: str = ""

@@ -1,17 +1,9 @@
-"""SQLAlchemy models. Schema is in 3NF: every non-key column depends only on its table's key.
-
-Tables: categories, menu_items, restaurant_tables, orders, order_items,
-        order_item_options, kitchen_tickets, order_status_events.
-"""
 from __future__ import annotations
-
 from datetime import datetime, timezone
-
 from sqlalchemy import Boolean, DateTime, ForeignKey, Integer, String, Text
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column, relationship
 
 from .domain import OrderStatus
-
 
 def _now() -> datetime:
     return datetime.now(timezone.utc)
@@ -26,11 +18,9 @@ class Category(Base):
 
     id: Mapped[int] = mapped_column(primary_key=True)
     name: Mapped[str] = mapped_column(String(60), unique=True)
-    # Which kitchen station / preparation workflow handles this category.
     prep_kind: Mapped[str] = mapped_column(String(20))
 
     items: Mapped[list[MenuItem]] = relationship(back_populates="category", order_by="MenuItem.id")
-
 
 class MenuItem(Base):
     __tablename__ = "menu_items"
@@ -44,14 +34,12 @@ class MenuItem(Base):
 
     category: Mapped[Category] = relationship(back_populates="items")
 
-
 class RestaurantTable(Base):
     __tablename__ = "restaurant_tables"
 
     id: Mapped[int] = mapped_column(primary_key=True)
     number: Mapped[int] = mapped_column(Integer, unique=True)
     seats: Mapped[int] = mapped_column(Integer)
-
 
 class Order(Base):
     __tablename__ = "orders"
@@ -77,7 +65,6 @@ class Order(Base):
     def total_cents(self) -> int:
         return sum(item.line_total_cents for item in self.items)
 
-
 class OrderItem(Base):
     __tablename__ = "order_items"
 
@@ -85,7 +72,6 @@ class OrderItem(Base):
     order_id: Mapped[int] = mapped_column(ForeignKey("orders.id"))
     menu_item_id: Mapped[int] = mapped_column(ForeignKey("menu_items.id"))
     quantity: Mapped[int] = mapped_column(Integer)
-    # Price of the dish when it was ordered (menu prices can change later).
     unit_price_cents: Mapped[int] = mapped_column(Integer)
 
     order: Mapped[Order] = relationship(back_populates="items")
