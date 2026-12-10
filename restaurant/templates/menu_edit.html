@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+{% block title %}Edit {{ item.name }}{% endblock %}
+{% block content %}
+<h1>Edit dish</h1>
+<div class="card">
+  <form method="post" class="stack">
+    <label>Name <input name="name" value="{{ item.name }}" required></label>
+    <label>Description <input name="description" value="{{ item.description }}"></label>
+    <label>Price <input name="price" inputmode="decimal" value="{{ '%.2f'|format(item.price_cents / 100) }}" required></label>
+    <label>Category
+      <select name="category_id" required>
+        {% for category in categories %}
+          <option value="{{ category.id }}" {{ 'selected' if category.id == item.category_id }}>{{ category.name }}</option>
+        {% endfor %}
+      </select>
+    </label>
+    <label class="check"><input type="checkbox" name="is_available" {{ 'checked' if item.is_available }}> Available</label>
+    <div>
+      <button class="btn primary" type="submit">Save</button>
+      <a class="btn" href="{{ url_for('main.menu_admin') }}">Cancel</a>
+    </div>
+  </form>
+</div>
+{% endblock %}

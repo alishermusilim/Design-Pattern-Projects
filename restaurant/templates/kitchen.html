@@ -1,0 +1,26 @@
+{% extends "base.html" %}
+{% block title %}Kitchen{% endblock %}
+{% block content %}
+<h1>Kitchen</h1>
+{% if tickets %}
+<div class="grid">
+  {% for ticket in tickets %}
+    <div class="card">
+      <div class="row">
+        <a href="{{ url_for('main.order_detail', order_id=ticket.order.id) }}"><strong>Order #{{ ticket.order.id }}</strong></a>
+        <span class="badge {{ ticket.order.status|lower }}">{{ ticket.order.status }}</span>
+      </div>
+      <pre class="ticket">{{ ticket.content }}</pre>
+      {% set target = 'PREPARING' if ticket.order.status == 'PLACED' else 'READY' %}
+      <form method="post" action="{{ url_for('main.change_status', order_id=ticket.order.id) }}">
+        <input type="hidden" name="status" value="{{ target }}">
+        <input type="hidden" name="next" value="{{ url_for('main.kitchen') }}">
+        <button class="btn primary" type="submit">Mark {{ target|lower }}</button>
+      </form>
+    </div>
+  {% endfor %}
+</div>
+{% else %}
+  <p class="muted">No open tickets. New orders show up here automatically.</p>
+{% endif %}
+{% endblock %}
