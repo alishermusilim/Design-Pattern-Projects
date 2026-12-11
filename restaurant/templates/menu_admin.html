@@ -1,0 +1,41 @@
+{% extends "base.html" %}
+{% block title %}Menu admin{% endblock %}
+{% block content %}
+<h1>Menu admin</h1>
+<table>
+  <thead><tr><th>Dish</th><th>Category</th><th>Price</th><th>Available</th><th></th></tr></thead>
+  <tbody>
+  {% for item in items %}
+    <tr>
+      <td>{{ item.name }}</td>
+      <td>{{ item.category.name }}</td>
+      <td>{{ item.price_cents|money }}</td>
+      <td>{{ 'Yes' if item.is_available else 'No' }}</td>
+      <td class="actions">
+        <a href="{{ url_for('main.menu_edit', item_id=item.id) }}">Edit</a>
+        <form method="post" action="{{ url_for('main.menu_delete', item_id=item.id) }}" class="inline"
+              onsubmit="return confirm('Delete {{ item.name }}?');">
+          <button class="link danger" type="submit">Delete</button>
+        </form>
+      </td>
+    </tr>
+  {% endfor %}
+  </tbody>
+</table>
+
+<div class="card">
+  <h2>Add a dish</h2>
+  <form method="post" action="{{ url_for('main.menu_create') }}" class="stack">
+    <label>Name <input name="name" required></label>
+    <label>Description <input name="description"></label>
+    <label>Price <input name="price" inputmode="decimal" placeholder="12.50" required></label>
+    <label>Category
+      <select name="category_id" required>
+        {% for category in categories %}<option value="{{ category.id }}">{{ category.name }}</option>{% endfor %}
+      </select>
+    </label>
+    <label class="check"><input type="checkbox" name="is_available" checked> Available</label>
+    <button class="btn primary" type="submit">Add dish</button>
+  </form>
+</div>
+{% endblock %}
