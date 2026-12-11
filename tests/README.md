@@ -117,7 +117,7 @@ tests/              тесты pytest
 ## Команда
 
 | Имя | Что сделал |
-|---|---|---|
-| Musilim Alisher | Repository, Chain of Responsibility | domain.py, models.py, database.py, repositories.py, patterns/chain.py, static/style.css
-| Shoraeva Asel | Decorator, Builder | patterns/decorator.py, patterns/builder.py, services.py, container.py, seed.py
-| Talgat Ramil | Template Method, Observer | patterns/template.py, patterns/observer.py, app.py, routes.py, run.py
+|---|---|
+| Musilim Alisher | Repository, Chain of Responsibility; domain.py, models.py, database.py, repositories.py, patterns/chain.py, static/style.css
+| Shoraeva Asel | Decorator, Builder; patterns/decorator.py, patterns/builder.py, services.py, container.py, seed.py
+| Talgat Ramil | Template Method, Observer; patterns/template.py, patterns/observer.py, app.py, routes.py, run.py
