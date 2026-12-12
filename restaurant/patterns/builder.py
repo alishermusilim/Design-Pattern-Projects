@@ -1,3 +1,7 @@
+# О паттерне: заказ собирается из многих частей (стол, блюда, добавки, заметка).
+# Builder собирает заказ по шагам, цепочкой вызовов: for_table().add_item()...build().
+# Расчёт цен и добавок спрятан внутри, на выходе всегда один готовый OrderDraft.
+
 from __future__ import annotations
 from ..domain import OrderDraft, OrderLine
 from .decorator import MenuDish, decorate
