@@ -1,3 +1,7 @@
+# О паттерне: перед отправкой на кухню заказ проходит несколько независимых проверок.
+# Каждая проверка - отдельный обработчик, они связаны в цепочку и идут по очереди.
+# Первая неудачная проверка останавливает всё; новое правило = новый обработчик.
+
 from __future__ import annotations
 from abc import ABC, abstractmethod
 from ..domain import OrderDraft, OrderValidationError
