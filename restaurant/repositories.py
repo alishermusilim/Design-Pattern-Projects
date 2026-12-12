@@ -1,3 +1,5 @@
+# О файле: слой доступа к данным. Все запросы к БД лежат здесь; остальной код работает с БД только через эти классы.
+
 from __future__ import annotations
 from typing import Generic, TypeVar
 from sqlalchemy import func, select
@@ -15,9 +17,12 @@ from .models import (
     RestaurantTable,
 )
 
+# T: «любая модель» (Category, Order и т. д.), нужна для обобщённого базового класса
 T = TypeVar("T")
 
-
+# Pattern: Repository (generic base with CRUD)
+# Repository: общие операции (найти, список, добавить, изменить, удалить)
+# для любой модели; конкретные репозитории наследуют их.
 class BaseRepository(Generic[T]):
     model: type[T]
 
@@ -43,12 +48,16 @@ class BaseRepository(Generic[T]):
         self._session.delete(entity)
         self._session.commit()
 
+# Pattern: Repository (Category)
+# Repository для категорий меню: получает данные таблицы categories.
 class CategoryRepository(BaseRepository[Category]):
     model = Category
 
     def get_by_name(self, name: str) -> Category | None:
         return self._session.scalars(select(Category).where(Category.name == name)).first()
 
+# Pattern: Repository (MenuItem) - one of the two fully-CRUD entities
+# Repository для блюд: умеет всё из BaseRepository (полный CRUD).
 class MenuItemRepository(BaseRepository[MenuItem]):
     model = MenuItem
 
@@ -60,6 +69,8 @@ class MenuItemRepository(BaseRepository[MenuItem]):
         stmt = select(func.count(OrderItem.id)).where(OrderItem.menu_item_id == menu_item_id)
         return self._session.scalar(stmt) > 0
 
+# Pattern: Repository (RestaurantTable)
+# Repository для столов зала.
 class TableRepository(BaseRepository[RestaurantTable]):
     model = RestaurantTable
 
@@ -67,6 +78,8 @@ class TableRepository(BaseRepository[RestaurantTable]):
         stmt = select(RestaurantTable).where(RestaurantTable.number == number)
         return self._session.scalars(stmt).first()
 
+# Pattern: Repository (Order) - the second fully-CRUD entity
+# Repository для заказов: полный CRUD плюс методы для работы с заказом.
 class OrderRepository(BaseRepository[Order]):
     model = Order
 
@@ -96,7 +109,7 @@ class OrderRepository(BaseRepository[Order]):
         order.notes = notes
         return self.update(order)
 
-
+# Repository для тикетов кухни.
 class KitchenTicketRepository(BaseRepository[KitchenTicket]):
     model = KitchenTicket
 
@@ -112,7 +125,7 @@ class KitchenTicketRepository(BaseRepository[KitchenTicket]):
         )
         return list(self._session.scalars(stmt))
 
-
+# Repository для истории статусов заказов.
 class StatusEventRepository(BaseRepository[OrderStatusEvent]):
     model = OrderStatusEvent
 
