@@ -1,3 +1,6 @@
+# О файле: веб-маршруты (URL). Принимают запрос, вызывают сервисы и
+# отдают HTML-шаблон или делают редирект. SQL здесь нет.
+
 """Web routes. They only parse requests and call services, with no SQL in here."""
 from __future__ import annotations
 
