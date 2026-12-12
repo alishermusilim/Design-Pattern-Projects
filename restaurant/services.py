@@ -1,3 +1,6 @@
+# О файле: бизнес-логика (правила работы ресторана). Сервисы используют
+# репозитории и паттерны; ни SQL, ни Flask здесь нет.
+
 from __future__ import annotations
 from .domain import OrderStatus, OrderValidationError, RestaurantError
 from .models import MenuItem, Order
