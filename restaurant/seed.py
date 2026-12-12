@@ -1,3 +1,6 @@
+# О файле: начальные данные (меню и столы), чтобы сайт не был пустым
+# при первом запуске.
+
 """Sample data so the website is usable on first run."""
 from __future__ import annotations
 
