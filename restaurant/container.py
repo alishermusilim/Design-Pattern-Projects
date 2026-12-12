@@ -1,3 +1,6 @@
+# О файле: «сборочный цех». Создаёт репозитории, наблюдателей и сервисы
+# и связывает их друг с другом для одной сессии БД.
+
 """Wires repositories, observers and services together for one database session."""
 from __future__ import annotations
 
