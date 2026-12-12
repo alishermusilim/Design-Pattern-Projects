@@ -1,3 +1,6 @@
+# О файле: описание таблиц базы данных в виде Python-классов (SQLAlchemy ORM).
+# Один класс = одна таблица, один объект = одна строка таблицы.
+
 from __future__ import annotations
 from datetime import datetime, timezone
 from sqlalchemy import Boolean, DateTime, ForeignKey, Integer, String, Text
@@ -5,14 +8,15 @@ from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column, relationship
 
 from .domain import OrderStatus
 
+# текущее время в UTC (используется как значение по умолчанию для created_at)
 def _now() -> datetime:
     return datetime.now(timezone.utc)
 
-
+# общий родитель всех моделей; по нему SQLAlchemy находит все таблицы
 class Base(DeclarativeBase):
     pass
 
-
+# Категория меню (Закуски, Основные, Напитки).
 class Category(Base):
     __tablename__ = "categories"
 
@@ -22,6 +26,7 @@ class Category(Base):
 
     items: Mapped[list[MenuItem]] = relationship(back_populates="category", order_by="MenuItem.id")
 
+# Блюдо в меню; одна строка = одно блюдо.
 class MenuItem(Base):
     __tablename__ = "menu_items"
 
@@ -34,6 +39,7 @@ class MenuItem(Base):
 
     category: Mapped[Category] = relationship(back_populates="items")
 
+# Стол в зале; одна строка = один стол.
 class RestaurantTable(Base):
     __tablename__ = "restaurant_tables"
 
@@ -41,6 +47,7 @@ class RestaurantTable(Base):
     number: Mapped[int] = mapped_column(Integer, unique=True)
     seats: Mapped[int] = mapped_column(Integer)
 
+# Заказ; одна строка = один заказ за столом.
 class Order(Base):
     __tablename__ = "orders"
 
@@ -65,6 +72,7 @@ class Order(Base):
     def total_cents(self) -> int:
         return sum(item.line_total_cents for item in self.items)
 
+# Позиция заказа: какое блюдо и сколько штук.
 class OrderItem(Base):
     __tablename__ = "order_items"
 
@@ -100,7 +108,7 @@ class OrderItem(Base):
     def line_total_cents(self) -> int:
         return self.unit_total_cents * self.quantity
 
-
+# Добавка к позиции (например, «без лука» или «двойной сыр»).
 class OrderItemOption(Base):
     __tablename__ = "order_item_options"
 
@@ -109,7 +117,7 @@ class OrderItemOption(Base):
     label: Mapped[str] = mapped_column(String(60))
     extra_cents: Mapped[int] = mapped_column(Integer, default=0)
 
-
+# Тикет для кухни: текст, который повара видят на экране.
 class KitchenTicket(Base):
     __tablename__ = "kitchen_tickets"
 
@@ -120,7 +128,7 @@ class KitchenTicket(Base):
 
     order: Mapped[Order] = relationship(back_populates="tickets")
 
-
+# Запись истории: когда заказ получил какой статус.
 class OrderStatusEvent(Base):
     __tablename__ = "order_status_events"
 
