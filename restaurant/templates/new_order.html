@@ -1,13 +1,9 @@
 {% extends "base.html" %}
 {% block title %}New order{% endblock %}
-{% block content %}
-<div class="page-head">
-  <div>
-    <h1>New order</h1>
-    <p class="muted">Pick a table, choose dishes and add-ons, then send straight to the kitchen.</p>
-  </div>
-</div>
+{% block heading %}New order{% endblock %}
+{% block subtitle %}<p class="subdate">Pick a table, choose dishes and add-ons, then send straight to the kitchen.</p>{% endblock %}
 
+{% block content %}
 <form method="post" action="{{ url_for('main.place_order') }}" id="order-form">
   <div class="card table-bar">
     <label for="table_id"><strong>Table</strong></label>
@@ -23,12 +19,12 @@
     <section class="category-block">
       <div class="section-head">
         <h2>{{ category.name }}</h2>
-        <span class="pill">{{ category.prep_kind|replace('_', ' ')|title }}</span>
+        <span class="status-chip">{{ category.prep_kind|replace('_', ' ')|title }}</span>
       </div>
-      <div class="grid menu-grid">
+      <div class="menu-grid">
         {% for item in category.items if item.is_available %}
           {% set img_src = url_for('static', filename='uploads/menu/' ~ item.image_filename) if item.image_filename else url_for('static', filename='images/dish-placeholder.png') %}
-          <article class="card dish-card" data-price-cents="{{ item.price_cents }}">
+          <article class="dish-card" data-price-cents="{{ item.price_cents }}">
             <div class="dish-media">
               <img src="{{ img_src }}"
                    alt="{{ item.name }}"
@@ -36,14 +32,14 @@
                    onerror="this.onerror=null;this.src='{{ url_for('static', filename='images/dish-placeholder.png') }}';">
             </div>
             <div class="dish-body">
-              <div class="row">
+              <div class="dish-top">
                 <strong>{{ item.name }}</strong>
                 <span class="price">{{ item.price_cents|money }}</span>
               </div>
               {% if item.description %}
-                <p class="muted dish-desc">{{ item.description }}</p>
+                <p class="dish-desc">{{ item.description }}</p>
               {% endif %}
-              <label class="qty">
+              <label class="qty-row">
                 <span>Quantity</span>
                 <input type="number" name="qty_{{ item.id }}" class="qty-input" value="0" min="0" max="10">
               </label>
@@ -68,7 +64,7 @@
     </section>
   {% endfor %}
 
-  <div class="card">
+  <div class="card notes-bar">
     <label for="notes"><strong>Notes for the kitchen</strong></label>
     <textarea id="notes" name="notes" rows="2" placeholder="Allergies, timing, anything else"></textarea>
   </div>
@@ -78,7 +74,7 @@
       <span id="live-count">0 items selected</span>
       <strong id="live-total">$0.00</strong>
     </div>
-    <button class="btn primary" type="submit">Send to kitchen</button>
+    <button class="btn-primary" type="submit">Send to kitchen</button>
   </div>
 </form>
 
