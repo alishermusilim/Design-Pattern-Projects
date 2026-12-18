@@ -1,6 +1,6 @@
-# О паттерне: перед отправкой на кухню заказ проходит несколько независимых проверок.
-# Каждая проверка - отдельный обработчик, они связаны в цепочку и идут по очереди.
-# Первая неудачная проверка останавливает всё; новое правило = новый обработчик.
+# Chain of Responsibility Pattern: runs independent validation rules in sequence.
+# The first failing check raises an error and stops the chain.
+# To add a new rule, create a new handler and link it in build_validation_chain().
 
 from __future__ import annotations
 from abc import ABC, abstractmethod
