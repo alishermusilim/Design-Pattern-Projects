@@ -4,31 +4,47 @@
 {% block subtitle %}<p class="subdate">Active tickets and preparation steps.</p>{% endblock %}
 
 {% block content %}
-{% if orders %}
+{% if tickets %}
   <div class="kitchen-grid">
-    {% for order in orders %}
+    {% for ticket in tickets %}
+      {% set order = ticket.order %}
+      {% set status_slug = (order.status or '')|lower|replace(' ', '_') %}
       <article class="ticket-card">
         <div class="ticket-head">
           <div>
             <a href="{{ url_for('main.order_detail', order_id=order.id) }}">Order #{{ order.id }}</a>
             <span class="order-sub">· Table {{ order.table.number }}</span>
           </div>
-          <span class="status-chip {{ order.status.value }}">{{ order.status.value|replace('_', ' ')|upper }}</span>
+          <span class="status-chip {{ status_slug }}">{{ order.status|replace('_', ' ')|upper }}</span>
         </div>
 
-        <pre class="ticket-pre">{{ order.kitchen_ticket }}</pre>
+        <pre class="ticket-pre">{{ ticket.content }}</pre>
 
-        {% if order.next_statuses %}
+        {% if order.status == 'PLACED' %}
           <div class="ticket-actions">
-            {% for nxt in order.next_statuses %}
-              <form method="post" action="{{ url_for('main.set_status', order_id=order.id) }}">
-                <input type="hidden" name="status" value="{{ nxt.value }}">
-                <input type="hidden" name="next" value="{{ url_for('main.kitchen') }}">
-                <button class="{{ 'btn-danger' if nxt.value == 'cancelled' else 'btn-primary' }}" type="submit">
-                  Mark {{ nxt.value|replace('_', ' ') }}
-                </button>
-              </form>
-            {% endfor %}
+            <form method="post" action="{{ url_for('main.change_status', order_id=order.id) }}">
+              <input type="hidden" name="status" value="PREPARING">
+              <input type="hidden" name="next" value="{{ url_for('main.kitchen') }}">
+              <button class="btn-primary" type="submit">Mark preparing</button>
+            </form>
+            <form method="post" action="{{ url_for('main.change_status', order_id=order.id) }}">
+              <input type="hidden" name="status" value="CANCELLED">
+              <input type="hidden" name="next" value="{{ url_for('main.kitchen') }}">
+              <button class="btn-danger" type="submit">Mark cancelled</button>
+            </form>
+          </div>
+        {% elif order.status == 'PREPARING' %}
+          <div class="ticket-actions">
+            <form method="post" action="{{ url_for('main.change_status', order_id=order.id) }}">
+              <input type="hidden" name="status" value="READY">
+              <input type="hidden" name="next" value="{{ url_for('main.kitchen') }}">
+              <button class="btn-primary" type="submit">Mark ready</button>
+            </form>
+            <form method="post" action="{{ url_for('main.change_status', order_id=order.id) }}">
+              <input type="hidden" name="status" value="CANCELLED">
+              <input type="hidden" name="next" value="{{ url_for('main.kitchen') }}">
+              <button class="btn-danger" type="submit">Mark cancelled</button>
+            </form>
           </div>
         {% endif %}
       </article>
