@@ -1,9 +1,15 @@
 {% extends "base.html" %}
 {% block title %}New order{% endblock %}
 {% block content %}
-<h1>New order</h1>
-<form method="post" action="{{ url_for('main.place_order') }}">
-  <div class="card">
+<div class="page-head">
+  <div>
+    <h1>New order</h1>
+    <p class="muted">Pick a table, choose dishes and add-ons, then send straight to the kitchen.</p>
+  </div>
+</div>
+
+<form method="post" action="{{ url_for('main.place_order') }}" id="order-form">
+  <div class="card table-bar">
     <label for="table_id"><strong>Table</strong></label>
     <select id="table_id" name="table_id" required>
       <option value="">Choose a table…</option>
@@ -14,35 +20,103 @@
   </div>
 
   {% for category in categories %}
-    <h2>{{ category.name }}</h2>
-    <div class="grid">
-      {% for item in category.items if item.is_available %}
-        <div class="card">
-          <div class="row">
-            <strong>{{ item.name }}</strong>
-            <span class="price">{{ item.price_cents|money }}</span>
-          </div>
-          <p class="muted">{{ item.description }}</p>
-          <label class="qty">Quantity
-            <input type="number" name="qty_{{ item.id }}" value="0" min="0" max="10">
-          </label>
-          <div class="options">
-            {% for option in options_by_kind[category.prep_kind] %}
-              <label class="check">
-                <input type="checkbox" name="opt_{{ item.id }}" value="{{ option.key }}">
-                {{ option.label }}{% if option.extra_cents %} (+{{ option.extra_cents|money }}){% endif %}
+    <section class="category-block">
+      <div class="section-head">
+        <h2>{{ category.name }}</h2>
+        <span class="pill">{{ category.prep_kind|replace('_', ' ')|title }}</span>
+      </div>
+      <div class="grid menu-grid">
+        {% for item in category.items if item.is_available %}
+          {% set img_src = url_for('static', filename='uploads/menu/' ~ item.image_filename) if item.image_filename else url_for('static', filename='images/dish-placeholder.png') %}
+          <article class="card dish-card" data-price-cents="{{ item.price_cents }}">
+            <div class="dish-media">
+              <img src="{{ img_src }}"
+                   alt="{{ item.name }}"
+                   loading="lazy"
+                   onerror="this.onerror=null;this.src='{{ url_for('static', filename='images/dish-placeholder.png') }}';">
+            </div>
+            <div class="dish-body">
+              <div class="row">
+                <strong>{{ item.name }}</strong>
+                <span class="price">{{ item.price_cents|money }}</span>
+              </div>
+              {% if item.description %}
+                <p class="muted dish-desc">{{ item.description }}</p>
+              {% endif %}
+              <label class="qty">
+                <span>Quantity</span>
+                <input type="number" name="qty_{{ item.id }}" class="qty-input" value="0" min="0" max="10">
               </label>
-            {% endfor %}
-          </div>
-        </div>
-      {% endfor %}
-    </div>
+              {% set opts = options_by_kind[category.prep_kind] %}
+              {% if opts %}
+                <div class="options">
+                  {% for option in opts %}
+                    <label class="check">
+                      <input type="checkbox"
+                             name="opt_{{ item.id }}"
+                             value="{{ option.key }}"
+                             data-extra-cents="{{ option.extra_cents or 0 }}">
+                      <span>{{ option.label }}{% if option.extra_cents %} <em>(+{{ option.extra_cents|money }})</em>{% endif %}</span>
+                    </label>
+                  {% endfor %}
+                </div>
+              {% endif %}
+            </div>
+          </article>
+        {% endfor %}
+      </div>
+    </section>
   {% endfor %}
 
   <div class="card">
     <label for="notes"><strong>Notes for the kitchen</strong></label>
     <textarea id="notes" name="notes" rows="2" placeholder="Allergies, timing, anything else"></textarea>
   </div>
-  <button class="btn primary" type="submit">Send to kitchen</button>
+
+  <div class="submit-bar">
+    <div class="submit-meta">
+      <span id="live-count">0 items selected</span>
+      <strong id="live-total">$0.00</strong>
+    </div>
+    <button class="btn primary" type="submit">Send to kitchen</button>
+  </div>
 </form>
+
+<script>
+(() => {
+  const form = document.getElementById('order-form');
+  if (!form) return;
+  const countEl = document.getElementById('live-count');
+  const totalEl = document.getElementById('live-total');
+
+  const updateSummary = () => {
+    let totalQty = 0;
+    let totalCents = 0;
+
+    form.querySelectorAll('.dish-card').forEach((card) => {
+      const qtyInput = card.querySelector('.qty-input');
+      const qty = Math.max(0, parseInt(qtyInput?.value || '0', 10) || 0);
+      const baseCents = parseInt(card.dataset.priceCents || '0', 10) || 0;
+
+      let extraCents = 0;
+      card.querySelectorAll('input[type="checkbox"]:checked').forEach((cb) => {
+        extraCents += parseInt(cb.dataset.extraCents || '0', 10) || 0;
+      });
+
+      card.classList.toggle('has-qty', qty > 0);
+      if (qty > 0) {
+        totalQty += qty;
+        totalCents += qty * (baseCents + extraCents);
+      }
+    });
+
+    countEl.textContent = `${totalQty} ${totalQty === 1 ? 'item' : 'items'} selected`;
+    totalEl.textContent = `$${(totalCents / 100).toFixed(2)}`;
+  };
+
+  form.addEventListener('input', updateSummary);
+  form.addEventListener('change', updateSummary);
+  updateSummary();
+})();
+</script>
 {% endblock %}
