@@ -35,6 +35,7 @@ class MenuItem(Base):
     description: Mapped[str] = mapped_column(Text, default="")
     price_cents: Mapped[int] = mapped_column(Integer)
     is_available: Mapped[bool] = mapped_column(Boolean, default=True)
+    image_filename: Mapped[str | None] = mapped_column(String(255), nullable=True, default=None)
     category_id: Mapped[int] = mapped_column(ForeignKey("categories.id"))
 
     category: Mapped[Category] = relationship(back_populates="items")
