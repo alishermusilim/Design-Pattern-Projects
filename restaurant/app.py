@@ -1,6 +1,3 @@
-# О файле: фабрика приложения. Создаёт Flask, базу данных и подключает
-# маршруты, а также открывает/закрывает сессию БД на каждый запрос.
-
 """Flask application factory."""
 from __future__ import annotations
 
@@ -17,6 +14,7 @@ from .seed import seed_if_empty
 def create_app(database_url: str | None = None) -> Flask:
     app = Flask(__name__)
     app.config["SECRET_KEY"] = os.environ.get("SECRET_KEY", "dev-secret-change-me")
+    app.config["MAX_CONTENT_LENGTH"] = 5 * 1024 * 1024
 
     if database_url is None:
         database_url = os.environ.get("DATABASE_URL")
