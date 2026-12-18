@@ -4,11 +4,14 @@
 {% block subtitle %}<p class="subdate">{{ order.table.seats }} seats</p>{% endblock %}
 
 {% block content %}
+{% set status_slug = (order.status or '')|lower|replace(' ', '_') %}
+{% set latest_ticket = order.tickets[-1] if order.tickets else none %}
+
 <div class="detail-stack">
   <div class="card detail-card">
     <div class="detail-head">
-      <span class="status-chip {{ order.status.value }}">{{ order.status.value|replace('_', ' ')|upper }}</span>
-      <span class="subdate">Updated {{ order.updated_at.strftime('%d %b %Y, %H:%M') if order.updated_at else '' }}</span>
+      <span class="status-chip {{ status_slug }}">{{ order.status|replace('_', ' ')|upper }}</span>
+      <span class="subdate">Created {{ order.created_at|when }}</span>
     </div>
 
     <table class="detail-table">
@@ -24,10 +27,10 @@
       <tbody>
         {% for line in order.items %}
           <tr>
-            <td><strong>{{ line.menu_item.name }}</strong></td>
-            <td>{{ line.options_summary or '—' }}</td>
+            <td><strong>{{ line.name }}</strong></td>
+            <td>{{ line.option_labels|join(', ') if line.option_labels else '—' }}</td>
             <td class="num">{{ line.quantity }}</td>
-            <td class="num">{{ line.unit_price_cents|money }}</td>
+            <td class="num">{{ line.unit_total_cents|money }}</td>
             <td class="num">{{ line.line_total_cents|money }}</td>
           </tr>
         {% endfor %}
@@ -43,23 +46,31 @@
 
   <div class="card detail-card">
     <h2 class="detail-section-title">Status</h2>
-    <div class="detail-actions">
-      {% for nxt in order.next_statuses %}
-        <form method="post" action="{{ url_for('main.set_status', order_id=order.id) }}">
-          <input type="hidden" name="status" value="{{ nxt.value }}">
-          <button class="{{ 'btn-danger' if nxt.value == 'cancelled' else 'btn-action' }}" type="submit">
-            Mark {{ nxt.value|replace('_', ' ') }}
-          </button>
-        </form>
-      {% endfor %}
-    </div>
+    {% if next_statuses %}
+      <div class="detail-actions">
+        {% for nxt in next_statuses %}
+          <form method="post" action="{{ url_for('main.change_status', order_id=order.id) }}">
+            <input type="hidden" name="status" value="{{ nxt }}">
+            <button class="{{ 'btn-danger' if nxt == 'CANCELLED' else 'btn-action' }}" type="submit">
+              Mark {{ nxt|replace('_', ' ')|lower }}
+            </button>
+          </form>
+        {% endfor %}
+      </div>
+    {% else %}
+      <p class="subdate">No further status transitions.</p>
+    {% endif %}
 
     <h2 class="detail-section-title" style="margin-top: 18px;">History</h2>
-    <ul class="history-list">
-      {% for entry in order.history %}
-        <li>{{ entry.status.value|replace('_', ' ')|upper }} {{ entry.changed_at.strftime('%d %b %Y, %H:%M') }}</li>
-      {% endfor %}
-    </ul>
+    {% if events %}
+      <ul class="history-list">
+        {% for event in events %}
+          <li>{{ event.status|replace('_', ' ')|upper }} · {{ event.created_at|when }}</li>
+        {% endfor %}
+      </ul>
+    {% else %}
+      <p class="subdate">No status events yet.</p>
+    {% endif %}
   </div>
 
   <div class="card detail-card">
@@ -72,7 +83,11 @@
 
   <div class="card detail-card">
     <h2 class="detail-section-title">Kitchen ticket</h2>
-    <pre class="ticket-pre">{{ order.kitchen_ticket }}</pre>
+    {% if latest_ticket %}
+      <pre class="ticket-pre">{{ latest_ticket.content }}</pre>
+    {% else %}
+      <p class="subdate">No kitchen ticket recorded.</p>
+    {% endif %}
   </div>
 
   <div class="danger-zone">
