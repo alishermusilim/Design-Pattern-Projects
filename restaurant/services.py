@@ -2,10 +2,12 @@
 # репозитории и паттерны; ни SQL, ни Flask здесь нет.
 
 from __future__ import annotations
+
 from .domain import OrderStatus, OrderValidationError, RestaurantError
 from .models import MenuItem, Order
 from .patterns.builder import OrderBuilder
 from .patterns.observer import OrderEvent
+
 
 class OrderService:
     def __init__(self, order_repo, menu_repo, publisher, validation_chain):
@@ -53,6 +55,7 @@ class OrderService:
     def delete_order(self, order_id: int) -> None:
         self._orders.delete(self.get_order(order_id))
 
+
 class MenuService:
     def __init__(self, menu_repo, category_repo):
         self._menu = menu_repo
@@ -80,7 +83,15 @@ class MenuService:
             raise RestaurantError("Please choose a valid category.")
         return name
 
-    def create_item(self, name, description, price_cents, category_id, is_available=True) -> MenuItem:
+    def create_item(
+        self,
+        name,
+        description,
+        price_cents,
+        category_id,
+        is_available=True,
+        image_filename: str | None = None,
+    ) -> MenuItem:
         name = self._validate(name, price_cents, category_id)
         return self._menu.add(
             MenuItem(
@@ -89,16 +100,28 @@ class MenuService:
                 price_cents=price_cents,
                 category_id=category_id,
                 is_available=is_available,
+                image_filename=image_filename,
             )
         )
 
-    def update_item(self, item_id, name, description, price_cents, category_id, is_available) -> MenuItem:
+    def update_item(
+        self,
+        item_id,
+        name,
+        description,
+        price_cents,
+        category_id,
+        is_available,
+        image_filename: str | None = None,
+    ) -> MenuItem:
         item = self.get_item(item_id)
         item.name = self._validate(name, price_cents, category_id)
         item.description = (description or "").strip()
         item.price_cents = price_cents
         item.category_id = category_id
         item.is_available = is_available
+        if image_filename is not None:
+            item.image_filename = image_filename
         return self._menu.update(item)
 
     def delete_item(self, item_id: int) -> None:
