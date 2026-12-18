@@ -1,34 +1,56 @@
 {% extends "base.html" %}
-{% block title %}Edit {{ item.name }}{% endblock %}
+{% block title %}Edit dish{% endblock %}
+{% block heading %}Edit dish{% endblock %}
+
 {% block content %}
-<h1>Edit dish</h1>
-<div class="card">
-  <form method="post" enctype="multipart/form-data" class="stack">
-    {% set preview = url_for('static', filename='uploads/menu/' ~ item.image_filename) if item.image_filename else url_for('static', filename='images/dish-placeholder.png') %}
-    <div class="edit-media">
-      <img class="preview-img" src="{{ preview }}" alt="{{ item.name }}"
-           onerror="this.onerror=null;this.src='{{ url_for('static', filename='images/dish-placeholder.png') }}';">
-      <label class="grow">Replace image (JPG, PNG, WebP)
-        <input type="file" name="image" accept="image/png,image/jpeg,image/webp">
-      </label>
+{% set img_src = url_for('static', filename='uploads/menu/' ~ item.image_filename) if item.image_filename else url_for('static', filename='images/dish-placeholder.png') %}
+
+<form class="edit-card" method="post" enctype="multipart/form-data">
+  <div class="edit-top">
+    <img class="edit-preview"
+         src="{{ img_src }}"
+         alt="{{ item.name }}"
+         onerror="this.onerror=null;this.src='{{ url_for('static', filename='images/dish-placeholder.png') }}';">
+    <div class="field">
+      <label for="image">Replace image (JPG, PNG, WebP)</label>
+      <input id="image" name="image" type="file" accept=".png,.jpg,.jpeg,.webp">
     </div>
-    <label>Name <input name="name" value="{{ item.name }}" required></label>
-    <label>Description <input name="description" value="{{ item.description }}"></label>
-    <div class="two-col">
-      <label>Price <input name="price" inputmode="decimal" value="{{ '%.2f'|format(item.price_cents / 100) }}" required></label>
-      <label>Category
-        <select name="category_id" required>
-          {% for category in categories %}
-            <option value="{{ category.id }}" {{ 'selected' if category.id == item.category_id }}>{{ category.name }}</option>
-          {% endfor %}
-        </select>
-      </label>
+  </div>
+
+  <div class="edit-grid">
+    <div class="field">
+      <label for="name">Name</label>
+      <input id="name" name="name" type="text" value="{{ item.name }}" required>
     </div>
-    <label class="check"><input type="checkbox" name="is_available" {{ 'checked' if item.is_available }}> Available</label>
-    <div class="row-gap">
-      <button class="btn primary" type="submit">Save</button>
-      <a class="btn" href="{{ url_for('main.menu_admin') }}">Cancel</a>
+
+    <div class="field">
+      <label for="description">Description</label>
+      <input id="description" name="description" type="text" value="{{ item.description }}">
     </div>
-  </form>
-</div>
+
+    <div class="field">
+      <label for="price">Price</label>
+      <input id="price" name="price" type="number" step="0.01" min="0" value="{{ '%.2f'|format(item.price_cents / 100) }}" required>
+    </div>
+
+    <div class="field">
+      <label for="category_id">Category</label>
+      <select id="category_id" name="category_id">
+        {% for cat in categories %}
+          <option value="{{ cat.id }}" {{ 'selected' if cat.id == item.category_id else '' }}>{{ cat.name }}</option>
+        {% endfor %}
+      </select>
+    </div>
+  </div>
+
+  <label class="check-row">
+    <input type="checkbox" name="is_available" {{ 'checked' if item.is_available else '' }}>
+    <span>Available</span>
+  </label>
+
+  <div class="form-actions">
+    <button class="btn-primary" type="submit">Save</button>
+    <a class="btn-secondary" href="{{ url_for('main.menu_admin') }}">Cancel</a>
+  </div>
+</form>
 {% endblock %}
