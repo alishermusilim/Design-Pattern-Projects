@@ -1,61 +1,101 @@
 {% extends "base.html" %}
 {% block title %}Menu admin{% endblock %}
-{% block content %}
-<div class="page-head">
-  <div>
-    <h1>Menu admin</h1>
-    <p class="muted">Upload your own dish photos or keep the placeholder until you add them.</p>
-  </div>
-</div>
+{% block heading %}Menu admin{% endblock %}
+{% block subtitle %}<p class="subdate">Add dishes, upload photos, and manage availability.</p>{% endblock %}
 
-<div class="table-wrap">
-  <table>
+{% block content %}
+<form class="edit-card admin-create-card" method="post" action="{{ url_for('main.menu_create') }}" enctype="multipart/form-data">
+  <div class="section-head">
+    <h2>Add dish</h2>
+  </div>
+
+  <div class="edit-grid">
+    <div class="field">
+      <label for="name">Name</label>
+      <input id="name" name="name" type="text" required>
+    </div>
+
+    <div class="field">
+      <label for="price">Price</label>
+      <input id="price" name="price" type="number" step="0.01" min="0" placeholder="12.50" required>
+    </div>
+
+    <div class="field">
+      <label for="category_id">Category</label>
+      <select id="category_id" name="category_id" required>
+        {% for cat in categories %}
+          <option value="{{ cat.id }}">{{ cat.name }}</option>
+        {% endfor %}
+      </select>
+    </div>
+
+    <div class="field">
+      <label for="image">Dish image (PNG, JPG, JPEG, WebP)</label>
+      <input id="image" name="image" type="file" accept=".png,.jpg,.jpeg,.webp">
+    </div>
+
+    <div class="field field-span">
+      <label for="description">Description</label>
+      <input id="description" name="description" type="text">
+    </div>
+  </div>
+
+  <label class="check-row">
+    <input type="checkbox" name="is_available" checked>
+    <span>Available</span>
+  </label>
+
+  <div class="form-actions">
+    <button class="btn-primary" type="submit">Add dish</button>
+  </div>
+</form>
+
+<div class="card table-card">
+  <table class="data-table">
     <thead>
-      <tr><th>Photo</th><th>Dish</th><th>Category</th><th>Price</th><th>Available</th><th></th></tr>
+      <tr>
+        <th>Photo</th>
+        <th>Dish</th>
+        <th>Category</th>
+        <th>Price</th>
+        <th>Available</th>
+        <th class="actions-col">Actions</th>
+      </tr>
     </thead>
     <tbody>
-    {% for item in items %}
-      {% set thumb = url_for('static', filename='uploads/menu/' ~ item.image_filename) if item.image_filename else url_for('static', filename='images/dish-placeholder.png') %}
-      <tr>
-        <td>
-          <img class="thumb" src="{{ thumb }}" alt="{{ item.name }}"
-               onerror="this.onerror=null;this.src='{{ url_for('static', filename='images/dish-placeholder.png') }}';">
-        </td>
-        <td><strong>{{ item.name }}</strong></td>
-        <td>{{ item.category.name }}</td>
-        <td class="price">{{ item.price_cents|money }}</td>
-        <td><span class="pill {{ 'ok' if item.is_available else 'off' }}">{{ 'Yes' if item.is_available else 'No' }}</span></td>
-        <td class="actions">
-          <a href="{{ url_for('main.menu_edit', item_id=item.id) }}">Edit</a>
-          <form method="post" action="{{ url_for('main.menu_delete', item_id=item.id) }}" class="inline"
-                onsubmit="return confirm('Delete {{ item.name }}?');">
-            <button class="link danger" type="submit">Delete</button>
-          </form>
-        </td>
-      </tr>
-    {% endfor %}
+      {% for item in items %}
+        {% set img_src = url_for('static', filename='uploads/menu/' ~ item.image_filename) if item.image_filename else url_for('static', filename='images/dish-placeholder.png') %}
+        <tr>
+          <td>
+            <img class="menu-thumb"
+                 src="{{ img_src }}"
+                 alt="{{ item.name }}"
+                 onerror="this.onerror=null;this.src='{{ url_for('static', filename='images/dish-placeholder.png') }}';">
+          </td>
+          <td>
+            <strong>{{ item.name }}</strong>
+            {% if item.description %}
+              <div class="table-sub">{{ item.description }}</div>
+            {% endif %}
+          </td>
+          <td>{{ item.category.name }}</td>
+          <td class="num">{{ item.price_cents|money }}</td>
+          <td>
+            <span class="status-chip {{ 'ready' if item.is_available else 'cancelled' }}">
+              {{ 'Yes' if item.is_available else 'No' }}
+            </span>
+          </td>
+          <td class="actions-col">
+            <div class="action-group">
+              <a class="btn-action" href="{{ url_for('main.menu_edit', item_id=item.id) }}">Edit</a>
+              <form method="post" action="{{ url_for('main.menu_delete', item_id=item.id) }}">
+                <button class="btn-danger" type="submit">Delete</button>
+              </form>
+            </div>
+          </td>
+        </tr>
+      {% endfor %}
     </tbody>
   </table>
-</div>
-
-<div class="card">
-  <h2>Add a dish</h2>
-  <form method="post" action="{{ url_for('main.menu_create') }}" enctype="multipart/form-data" class="stack">
-    <label>Name <input name="name" required></label>
-    <label>Description <input name="description"></label>
-    <div class="two-col">
-      <label>Price <input name="price" inputmode="decimal" placeholder="12.50" required></label>
-      <label>Category
-        <select name="category_id" required>
-          {% for category in categories %}<option value="{{ category.id }}">{{ category.name }}</option>{% endfor %}
-        </select>
-      </label>
-    </div>
-    <label>Dish image (JPG, PNG, WebP)
-      <input type="file" name="image" accept="image/png,image/jpeg,image/webp">
-    </label>
-    <label class="check"><input type="checkbox" name="is_available" checked> Available</label>
-    <button class="btn primary" type="submit">Add dish</button>
-  </form>
 </div>
 {% endblock %}
