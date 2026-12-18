@@ -1,6 +1,6 @@
-# О паттерне: заказ собирается из многих частей (стол, блюда, добавки, заметка).
-# Builder собирает заказ по шагам, цепочкой вызовов: for_table().add_item()...build().
-# Расчёт цен и добавок спрятан внутри, на выходе всегда один готовый OrderDraft.
+# Builder Pattern: constructs an order step-by-step (table, items, notes).
+# Calls can be chained: for_table().add_item()...build().
+# Pricing and add-on logic stay hidden inside, returning a clean OrderDraft.
 
 from __future__ import annotations
 from ..domain import OrderDraft, OrderLine
@@ -10,7 +10,7 @@ class OrderBuilder:
     def __init__(self):
         self.reset()
 
-    def reset(self) -> "OrderBuilder":
+    def reset(self) -> "OrderBuilder":        # Clear all fields to start a fresh order
         self._table_id: int | None = None
         self._lines: list[OrderLine] = []
         self._notes: str = ""
@@ -25,8 +25,10 @@ class OrderBuilder:
         return self
 
     def add_item(self, menu_item, quantity: int = 1, option_keys=()) -> "OrderBuilder":
-        """`menu_item` needs: id, name, price_cents and category.prep_kind."""
+        """`menu_item` needs: id, name, price_cents and category.prep_kind.""" 
+        # Remove duplicate option keys while preserving order
         keys = list(dict.fromkeys(option_keys))
+        # Wrap the base dish with decorators to compute final price and description
         dish = decorate(
             MenuDish(menu_item.name, menu_item.price_cents, menu_item.category.prep_kind), keys
         )
@@ -44,6 +46,7 @@ class OrderBuilder:
             )
         )
         return self
-
+        
+# Return the immutable-like draft with a shallow copy of the lines
     def build(self) -> OrderDraft:
         return OrderDraft(table_id=self._table_id, lines=list(self._lines), notes=self._notes)
