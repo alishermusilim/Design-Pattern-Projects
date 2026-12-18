@@ -3,19 +3,29 @@
 {% block content %}
 <h1>Edit dish</h1>
 <div class="card">
-  <form method="post" class="stack">
+  <form method="post" enctype="multipart/form-data" class="stack">
+    {% set preview = url_for('static', filename='uploads/menu/' ~ item.image_filename) if item.image_filename else url_for('static', filename='images/dish-placeholder.png') %}
+    <div class="edit-media">
+      <img class="preview-img" src="{{ preview }}" alt="{{ item.name }}"
+           onerror="this.onerror=null;this.src='{{ url_for('static', filename='images/dish-placeholder.png') }}';">
+      <label class="grow">Replace image (JPG, PNG, WebP)
+        <input type="file" name="image" accept="image/png,image/jpeg,image/webp">
+      </label>
+    </div>
     <label>Name <input name="name" value="{{ item.name }}" required></label>
     <label>Description <input name="description" value="{{ item.description }}"></label>
-    <label>Price <input name="price" inputmode="decimal" value="{{ '%.2f'|format(item.price_cents / 100) }}" required></label>
-    <label>Category
-      <select name="category_id" required>
-        {% for category in categories %}
-          <option value="{{ category.id }}" {{ 'selected' if category.id == item.category_id }}>{{ category.name }}</option>
-        {% endfor %}
-      </select>
-    </label>
+    <div class="two-col">
+      <label>Price <input name="price" inputmode="decimal" value="{{ '%.2f'|format(item.price_cents / 100) }}" required></label>
+      <label>Category
+        <select name="category_id" required>
+          {% for category in categories %}
+            <option value="{{ category.id }}" {{ 'selected' if category.id == item.category_id }}>{{ category.name }}</option>
+          {% endfor %}
+        </select>
+      </label>
+    </div>
     <label class="check"><input type="checkbox" name="is_available" {{ 'checked' if item.is_available }}> Available</label>
-    <div>
+    <div class="row-gap">
       <button class="btn primary" type="submit">Save</button>
       <a class="btn" href="{{ url_for('main.menu_admin') }}">Cancel</a>
     </div>
