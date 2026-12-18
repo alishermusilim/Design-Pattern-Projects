@@ -1,25 +1,103 @@
 {% extends "base.html" %}
 {% block title %}Orders{% endblock %}
+{% block heading %}Order List{% endblock %}
+{% block subtitle %}<p class="subdate">Staff order queue</p>{% endblock %}
+
+{% block topbar_right %}
+  <label class="search-box">
+    <span class="sr-only">Search orders</span>
+    <input id="order-search" type="search" placeholder="Search table, #id, dish…">
+  </label>
+{% endblock %}
+
 {% block content %}
-<h1>Orders</h1>
+<div class="filter-bar" role="tablist" aria-label="Filter orders by status">
+  <button type="button" class="filter-pill active" data-filter="ALL">All</button>
+  <button type="button" class="filter-pill" data-filter="PLACED">New Orders</button>
+  <button type="button" class="filter-pill" data-filter="PREPARING">On Cook</button>
+  <button type="button" class="filter-pill" data-filter="READY">Ready</button>
+  <button type="button" class="filter-pill" data-filter="SERVED">Completed</button>
+  <button type="button" class="filter-pill" data-filter="CANCELLED">Cancelled</button>
+</div>
+
 {% if orders %}
-<table>
-  <thead><tr><th>#</th><th>Table</th><th>Placed</th><th>Items</th><th>Total</th><th>Status</th><th></th></tr></thead>
-  <tbody>
-  {% for order in orders %}
-    <tr>
-      <td>{{ order.id }}</td>
-      <td>{{ order.table.number }}</td>
-      <td>{{ order.created_at|when }}</td>
-      <td>{{ order.items|length }}</td>
-      <td>{{ order.total_cents|money }}</td>
-      <td><span class="badge {{ order.status|lower }}">{{ order.status }}</span></td>
-      <td><a href="{{ url_for('main.order_detail', order_id=order.id) }}">Open</a></td>
-    </tr>
-  {% endfor %}
-  </tbody>
-</table>
+  <div class="order-grid" id="order-grid">
+    {% for order in orders %}
+      {% set search_blob = (order.id ~ ' table ' ~ order.table.number ~ ' ' ~ (order.items|map(attribute='name')|join(' ')))|lower %}
+      <a class="order-card"
+         href="{{ url_for('main.order_detail', order_id=order.id) }}"
+         data-status="{{ order.status }}"
+         data-search="{{ search_blob }}">
+        <div class="order-card-head">
+          <div>
+            <div class="order-title">Order #{{ order.id }}</div>
+            <div class="order-sub">Table {{ order.table.number }} · {{ order.table.seats }} seats</div>
+          </div>
+          <span class="status-chip {{ order.status|lower }}">{{ order.status|replace('_', ' ')|title }}</span>
+        </div>
+
+        <div class="order-meta">
+          <span>{{ order.created_at|when }}</span>
+          <span>{{ order.items|length }} {{ 'item' if order.items|length == 1 else 'items' }}</span>
+        </div>
+
+        <ul class="order-lines">
+          {% for item in order.items[:4] %}
+            {% set thumb = url_for('static', filename='uploads/menu/' ~ item.menu_item.image_filename) if item.menu_item.image_filename else url_for('static', filename='images/dish-placeholder.png') %}
+            <li>
+              <img class="line-thumb"
+                   src="{{ thumb }}"
+                   alt="{{ item.name }}"
+                   onerror="this.onerror=null;this.src='{{ url_for('static', filename='images/dish-placeholder.png') }}';">
+              <span class="line-qty">{{ item.quantity }}</span>
+              <span class="line-name">{{ item.name }}</span>
+              <span class="line-price">{{ item.line_total_cents|money }}</span>
+            </li>
+          {% endfor %}
+          {% if order.items|length > 4 %}
+            <li class="line-more">+{{ order.items|length - 4 }} more</li>
+          {% endif %}
+        </ul>
+
+        <div class="order-card-foot">
+          <span>Total</span>
+          <strong>{{ order.total_cents|money }}</strong>
+        </div>
+      </a>
+    {% endfor %}
+  </div>
 {% else %}
-  <p class="muted">No orders yet. <a href="{{ url_for('main.new_order') }}">Create the first one.</a></p>
+  <div class="empty-card">
+    <p class="muted">No orders yet.</p>
+    <a class="btn-primary-link" href="{{ url_for('main.new_order') }}">Create first order</a>
+  </div>
 {% endif %}
+
+<script>
+(() => {
+  const pills = Array.from(document.querySelectorAll('.filter-pill'));
+  const cards = Array.from(document.querySelectorAll('.order-card'));
+  const search = document.getElementById('order-search');
+  let activeStatus = 'ALL';
+
+  const applyFilter = () => {
+    const q = (search?.value || '').trim().toLowerCase();
+    cards.forEach((card) => {
+      const matchesStatus = activeStatus === 'ALL' || card.dataset.status === activeStatus;
+      const matchesText = !q || (card.dataset.search || '').includes(q);
+      card.hidden = !(matchesStatus && matchesText);
+    });
+  };
+
+  pills.forEach((pill) => {
+    pill.addEventListener('click', () => {
+      activeStatus = pill.dataset.filter;
+      pills.forEach((p) => p.classList.toggle('active', p === pill));
+      applyFilter();
+    });
+  });
+
+  search?.addEventListener('input', applyFilter);
+})();
+</script>
 {% endblock %}
