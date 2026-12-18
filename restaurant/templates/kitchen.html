@@ -1,26 +1,42 @@
 {% extends "base.html" %}
 {% block title %}Kitchen{% endblock %}
+{% block heading %}Kitchen{% endblock %}
+{% block subtitle %}<p class="subdate">Active tickets and preparation steps.</p>{% endblock %}
+
 {% block content %}
-<h1>Kitchen</h1>
-{% if tickets %}
-<div class="grid">
-  {% for ticket in tickets %}
-    <div class="card">
-      <div class="row">
-        <a href="{{ url_for('main.order_detail', order_id=ticket.order.id) }}"><strong>Order #{{ ticket.order.id }}</strong></a>
-        <span class="badge {{ ticket.order.status|lower }}">{{ ticket.order.status }}</span>
-      </div>
-      <pre class="ticket">{{ ticket.content }}</pre>
-      {% set target = 'PREPARING' if ticket.order.status == 'PLACED' else 'READY' %}
-      <form method="post" action="{{ url_for('main.change_status', order_id=ticket.order.id) }}">
-        <input type="hidden" name="status" value="{{ target }}">
-        <input type="hidden" name="next" value="{{ url_for('main.kitchen') }}">
-        <button class="btn primary" type="submit">Mark {{ target|lower }}</button>
-      </form>
-    </div>
-  {% endfor %}
-</div>
+{% if orders %}
+  <div class="kitchen-grid">
+    {% for order in orders %}
+      <article class="ticket-card">
+        <div class="ticket-head">
+          <div>
+            <a href="{{ url_for('main.order_detail', order_id=order.id) }}">Order #{{ order.id }}</a>
+            <span class="order-sub">· Table {{ order.table.number }}</span>
+          </div>
+          <span class="status-chip {{ order.status.value }}">{{ order.status.value|replace('_', ' ')|upper }}</span>
+        </div>
+
+        <pre class="ticket-pre">{{ order.kitchen_ticket }}</pre>
+
+        {% if order.next_statuses %}
+          <div class="ticket-actions">
+            {% for nxt in order.next_statuses %}
+              <form method="post" action="{{ url_for('main.set_status', order_id=order.id) }}">
+                <input type="hidden" name="status" value="{{ nxt.value }}">
+                <input type="hidden" name="next" value="{{ url_for('main.kitchen') }}">
+                <button class="{{ 'btn-danger' if nxt.value == 'cancelled' else 'btn-primary' }}" type="submit">
+                  Mark {{ nxt.value|replace('_', ' ') }}
+                </button>
+              </form>
+            {% endfor %}
+          </div>
+        {% endif %}
+      </article>
+    {% endfor %}
+  </div>
 {% else %}
-  <p class="muted">No open tickets. New orders show up here automatically.</p>
+  <div class="card">
+    <p class="subdate">No active orders in the kitchen.</p>
+  </div>
 {% endif %}
 {% endblock %}
