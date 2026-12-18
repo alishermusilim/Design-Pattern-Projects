@@ -3,35 +3,45 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>{% block title %}Restaurant{% endblock %} · Table Service</title>
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <title>{% block title %}Orders{% endblock %} · Table Service</title>
   <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
 </head>
 <body>
   {% set ep = request.endpoint or '' %}
-  <header class="topbar">
-    <div class="topbar-inner">
-      <a class="brand" href="{{ url_for('main.new_order') }}">
-        <span class="brand-mark" aria-hidden="true">TS</span>
-        <span>Table Service</span>
-      </a>
-      <nav aria-label="Primary">
-        <a href="{{ url_for('main.new_order') }}" class="{{ 'active' if ep.endswith('new_order') }}">New order</a>
-        <a href="{{ url_for('main.order_list') }}" class="{{ 'active' if ep.endswith('order_list') }}">Orders</a>
+  <div class="app-shell">
+    <aside class="sidebar">
+      <div class="sidebar-top">
+        <a class="brand" href="{{ url_for('main.order_list') }}">
+          <span class="brand-icon" aria-hidden="true">TS</span>
+          <span>Table Service</span>
+        </a>
+      </div>
+      <nav class="side-nav" aria-label="Primary">
+        <a href="{{ url_for('main.order_list') }}" class="{{ 'active' if ep.endswith('order_list') or ep.endswith('order_detail') }}">Order List</a>
+        <a href="{{ url_for('main.new_order') }}" class="{{ 'active' if ep.endswith('new_order') }}">New Order</a>
         <a href="{{ url_for('main.kitchen') }}" class="{{ 'active' if ep.endswith('kitchen') }}">Kitchen</a>
-        <a href="{{ url_for('main.menu_admin') }}" class="{{ 'active' if 'menu_' in ep }}">Menu admin</a>
+        <a href="{{ url_for('main.menu_admin') }}" class="{{ 'active' if 'menu_' in ep }}">Menu</a>
       </nav>
+    </aside>
+
+    <div class="main-wrap">
+      <header class="page-topbar">
+        <div>
+          <h1>{% block heading %}{% endblock %}</h1>
+          {% block subtitle %}{% endblock %}
+        </div>
+        {% block topbar_right %}{% endblock %}
+      </header>
+
+      <main class="content">
+        {% with messages = get_flashed_messages(with_categories=true) %}
+          {% for category, message in messages %}
+            <div class="flash {{ category }}">{{ message }}</div>
+          {% endfor %}
+        {% endwith %}
+        {% block content %}{% endblock %}
+      </main>
     </div>
-  </header>
-  <main class="container">
-    {% with messages = get_flashed_messages(with_categories=true) %}
-      {% for category, message in messages %}
-        <div class="flash {{ category }}">{{ message }}</div>
-      {% endfor %}
-    {% endwith %}
-    {% block content %}{% endblock %}
-  </main>
+  </div>
 </body>
 </html>
