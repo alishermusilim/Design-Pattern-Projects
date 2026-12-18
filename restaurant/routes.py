@@ -1,17 +1,19 @@
-# О файле: веб-маршруты (URL). Принимают запрос, вызывают сервисы и
-# отдают HTML-шаблон или делают редирект. SQL здесь нет.
-
 """Web routes. They only parse requests and call services, with no SQL in here."""
 from __future__ import annotations
 
 from decimal import Decimal, InvalidOperation
+from pathlib import Path
+from uuid import uuid4
 
-from flask import Blueprint, flash, g, redirect, render_template, request, url_for
+from flask import Blueprint, current_app, flash, g, redirect, render_template, request, url_for
+from werkzeug.utils import secure_filename
 
 from .domain import OrderStatus, RestaurantError
 from .patterns.decorator import options_for_kind
 
 bp = Blueprint("main", __name__)
+
+ALLOWED_IMAGE_EXTS = {".png", ".jpg", ".jpeg", ".webp"}
 
 
 def _parse_price_cents(raw: str) -> int:
@@ -19,6 +21,19 @@ def _parse_price_cents(raw: str) -> int:
         return int((Decimal(raw) * 100).to_integral_value())
     except (InvalidOperation, TypeError):
         raise RestaurantError("Enter the price as a number, for example 12.50.") from None
+
+
+def _save_menu_image(file_storage) -> str | None:
+    if not file_storage or not file_storage.filename:
+        return None
+    ext = Path(secure_filename(file_storage.filename)).suffix.lower()
+    if ext not in ALLOWED_IMAGE_EXTS:
+        raise RestaurantError("Upload a PNG, JPG, JPEG, or WebP image.")
+    upload_dir = Path(current_app.static_folder) / "uploads" / "menu"
+    upload_dir.mkdir(parents=True, exist_ok=True)
+    filename = f"{uuid4().hex}{ext}"
+    file_storage.save(upload_dir / filename)
+    return filename
 
 
 # ---------- customer ordering ----------
@@ -137,12 +152,14 @@ def menu_admin():
 def menu_create():
     service = g.services.menu_service
     try:
+        image_filename = _save_menu_image(request.files.get("image"))
         service.create_item(
             request.form.get("name", ""),
             request.form.get("description", ""),
             _parse_price_cents(request.form.get("price", "")),
             request.form.get("category_id", type=int),
             request.form.get("is_available") == "on",
+            image_filename=image_filename,
         )
         flash("Dish added.", "success")
     except RestaurantError as error:
@@ -156,6 +173,7 @@ def menu_edit(item_id: int):
     try:
         item = service.get_item(item_id)
         if request.method == "POST":
+            image_filename = _save_menu_image(request.files.get("image"))
             service.update_item(
                 item_id,
                 request.form.get("name", ""),
@@ -163,6 +181,7 @@ def menu_edit(item_id: int):
                 _parse_price_cents(request.form.get("price", "")),
                 request.form.get("category_id", type=int),
                 request.form.get("is_available") == "on",
+                image_filename=image_filename,
             )
             flash("Dish updated.", "success")
             return redirect(url_for("main.menu_admin"))
