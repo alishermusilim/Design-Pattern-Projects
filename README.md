@@ -1,123 +1,129 @@
-# Table Service: система заказов для ресторана
-Сайт на Python (Flask). Официант выбирает стол и блюда, добавляет пожелания (например, «двойной сыр»), и заказ попадает на кухню. Менеджер может менять меню.
+# Table Service: Restaurant Ordering System
 
-**Технологии:** Python 3.11+, Flask, SQLite (через SQLAlchemy), pytest.
+A Python (Flask) web app. A waiter selects a table and dishes, adds customizations (for example, "double cheese"), and the order is sent to the kitchen. A manager can edit the menu.
 
-## Как запустить
+**Tech stack:** Python 3.11+, Flask, SQLite (via SQLAlchemy), pytest.
+
+## How to Run
 
 Windows (PowerShell):
+
 ```powershell
 python -m venv .venv
 .venv\Scripts\Activate.ps1
 pip install -r requirements.txt
 python run.py
+
 ```
 
 macOS / Linux:
+
 ```bash
 python3 -m venv .venv
 source .venv/bin/activate
 pip install -r requirements.txt
 python3 run.py
-```
-
-Откройте в браузере http://127.0.0.1:5000. При первом запуске база данных создаётся сама и заполняется примером меню и 6 столами.
-Тесты запускаются командой `pytest`.
-
-## Что есть на сайте
-
-| Страница | Что можно сделать |
-|---|---|
-| `/` | Создать заказ: стол, блюда, количество, дополнения, заметка |
-| `/orders` | Посмотреть заказы, изменить статус, заметку, удалить заказ |
-| `/kitchen` | Увидеть заказы для кухни и отметить «готовится» или «готов» |
-| `/admin/menu` | Добавить, изменить или удалить блюдо |
-
-## Паттерны проектирования
-
-В проекте 6 паттернов: 5 паттернов GoF и Repository (по заданию слой доступа к данным может считаться одним из паттернов). Каждый решает свою задачу.
-
-| № | Паттерн | Файл | Зачем он здесь (простыми словами) |
-|---|---|---|---|
-| 1 | **Builder** (порождающий) | `patterns/builder.py` | Заказ собирается по шагам: стол, блюда, заметка. Builder собирает его и считает цену. |
-| 2 | **Decorator** (структурный) | `patterns/decorator.py` | К блюду можно добавить любые пожелания (сыр, без глютена, большая порция). Каждое пожелание «оборачивает» блюдо и меняет цену. Не нужен отдельный класс на каждую комбинацию. |
-| 3 | **Chain of Responsibility** (поведенческий) | `patterns/chain.py` | Заказ проверяется цепочкой правил: не пустой, стол существует, блюдо доступно, количество от 1 до 10. Если одно правило не прошло, дальше проверка не идёт. |
-| 4 | **Template Method** (поведенческий) | `patterns/template.py` | Для всех блюд порядок работы кухни одинаковый (подготовить, приготовить, подать), но шаги у бара, холодного и горячего цеха разные. |
-| 5 | **Observer** (поведенческий) | `patterns/observer.py` | Когда заказ создан, нужно сделать тикет для кухни и записать историю. Сервис просто сообщает о событии, а подписчики делают своё дело. |
-| 6 | **Repository** (слой доступа к данным) | `repositories.py` | Весь SQL находится в одном месте: у каждой таблицы свой класс-репозиторий с методами создать, прочитать, изменить, удалить. Сайт, сервисы и паттерны к базе напрямую не обращаются. |
-
-Repository требуется заданием (весь доступ к базе должен идти через Repository или DAO) и засчитывается как шестой паттерн.
-
-## База данных
-
-SQLite, 8 таблиц в 3NF, связанных первичными и внешними ключами.
-
-| Таблица | Что хранит |
-|---|---|
-| `categories` | Разделы меню (закуски, основные блюда, напитки) |
-| `menu_items` | Блюда |
-| `restaurant_tables` | Столы |
-| `orders` | Заказы |
-| `order_items` | Блюда в заказе |
-| `order_item_options` | Дополнения к блюдам в заказе |
-| `kitchen_tickets` | Тикеты для кухни |
-| `order_status_events` | История статусов заказа |
-
-Главные связи: категория → блюда → блюда в заказе → заказ → стол.
-
-Почему это 3NF: данные не повторяются. Например, название блюда хранится только в `menu_items`, а в `order_items` лежит ссылка на него. Цена блюда копируется в заказ специально: если цена в меню потом изменится, старые заказы не должны меняться.
-
-**Полный CRUD** (создание, чтение, изменение, удаление) сделан для двух сущностей: блюда меню и заказы.
-
-### Подключение к базе: почему не Singleton
-
-Мы не используем Singleton. Приложение создаёт один объект `Database` с пулом соединений, а каждый запрос получает свою отдельную сессию.
-
-Почему так: одно общее соединение использовали бы несколько запросов одновременно, и они могли бы мешать друг другу. Пул даёт каждому запросу своё соединение и безопасен при работе в нескольких потоках. Движок SQLAlchemy уже работает как пул, поэтому ничего дополнительно писать не нужно. Кроме того, без глобальной переменной проще писать тесты.
-
-## SOLID: где какой принцип
-
-- **S (одна ответственность):** репозитории только работают с базой, сервисы только содержат бизнес-правила, каждый обработчик цепочки проверяет одно правило.
-- **O (открыт для расширения):** новое дополнение — новый класс-декоратор; новое правило проверки — новый обработчик; новая станция кухни — новый подкласс шаблона. Старый код не меняется.
-- **L (подстановка):** любой декоратор можно использовать вместо блюда, любой обработчик — вместо базового обработчика.
-- **I (маленькие интерфейсы):** у наблюдателя один метод `update`, у обработчика только `check` и `set_next`.
-- **D (зависимость от абстракций):** `OrderService` получает репозитории, издателя событий и цепочку проверок через конструктор (они собираются в `container.py`), поэтому в тестах их легко заменить.
-
-## Структура проекта
 
 ```
-run.py              запуск сайта
+
+Open [http://127.0.0.1:5000](http://127.0.0.1:5000) in your browser. On first run, the database is created automatically and populated with sample menu items and 6 tables.
+Run tests with `pytest`.
+
+## Site Overview
+
+| Page | Available Actions |
+| --- | --- |
+| `/` | Create an order: table, dishes, quantity, add-ons, note |
+| `/orders` | View orders, update status, edit note, delete an order |
+| `/kitchen` | View kitchen orders and mark them as "in progress" or "ready" |
+| `/admin/menu` | Add, edit, or delete a menu item |
+
+## Design Patterns
+
+The project includes 6 patterns: 5 GoF patterns plus Repository (per the assignment, the data-access layer can count as one of the patterns). Each solves a specific problem.
+
+| # | Pattern | File | Role (in plain terms) |
+| --- | --- | --- | --- |
+| 1 | **Builder** (creational) | `patterns/builder.py` | An order is assembled step by step: table, dishes, note. The builder constructs it and calculates the price. |
+| 2 | **Decorator** (structural) | `patterns/decorator.py` | Any customizations can be added to a dish (cheese, gluten-free, large portion). Each option "wraps" the dish and updates the price—no separate class needed for every combination. |
+| 3 | **Chain of Responsibility** (behavioral) | `patterns/chain.py` | An order passes through a chain of checks: non-empty, table exists, dish is available, quantity between 1 and 10. If one check fails, validation stops. |
+| 4 | **Template Method** (behavioral) | `patterns/template.py` | All dishes share the same kitchen workflow (prep, cook, serve), while the bar, cold station, and hot station have different steps. |
+| 5 | **Observer** (behavioral) | `patterns/observer.py` | When an order is created, a kitchen ticket must be made and history recorded. The service simply announces the event, and subscribers handle their tasks. |
+| 6 | **Repository** (data-access layer) | `repositories.py` | All SQL lives in one place: each table has its own repository class with create, read, update, and delete methods. Views, services, and patterns never query the database directly. |
+
+Repository is required by the assignment (all database access must go through a Repository or DAO) and counts as the sixth pattern.
+
+## Database
+
+SQLite with 8 tables in 3NF linked by primary and foreign keys.
+
+| Table | Contents |
+| --- | --- |
+| `categories` | Menu sections (appetizers, mains, drinks) |
+| `menu_items` | Dishes |
+| `restaurant_tables` | Tables |
+| `orders` | Orders |
+| `order_items` | Dishes within an order |
+| `order_item_options` | Add-ons for dishes in an order |
+| `kitchen_tickets` | Tickets for the kitchen |
+| `order_status_events` | Order status history |
+
+Main relationships: category → dishes → order items → order → table.
+
+Why 3NF: data is not duplicated. For example, a dish's name is stored only in `menu_items`, while `order_items` references it. The dish price is copied into the order intentionally so that future menu price changes do not alter historical orders.
+
+**Full CRUD** (create, read, update, delete) is implemented for two entities: menu items and orders.
+
+### Database Connection: Why Not Singleton
+
+We do not use a Singleton. The application creates one `Database` object with a connection pool, and each request gets its own separate session.
+
+Why: sharing a single connection across concurrent requests could cause them to interfere with each other. A pool gives each request its own connection and is safe across multiple threads. SQLAlchemy's engine already acts as a pool, so no extra code is needed. Avoiding a global variable also makes testing easier.
+
+## SOLID Principles Mapping
+
+* **S (Single Responsibility):** repositories only talk to the database, services only hold business rules, and each chain handler validates a single rule.
+* **O (Open/Closed):** a new add-on is a new decorator class; a new validation rule is a new handler; a new kitchen station is a new template subclass. Existing code stays untouched.
+* **L (Liskov Substitution):** any decorator can be used in place of a dish, and any handler in place of the base handler.
+* **I (Interface Segregation):** an observer has one `update` method; a handler has only `check` and `set_next`.
+* **D (Dependency Inversion):** `OrderService` receives repositories, the event publisher, and the validation chain via its constructor (wired in `container.py`), making them easy to swap out in tests.
+
+## Project Structure
+
+```
+run.py              app entry point
 restaurant/
-  app.py            создание приложения Flask
-  routes.py         страницы сайта (без SQL)
-  services.py       бизнес-логика
-  repositories.py   работа с базой данных (весь SQL здесь)
-  models.py         таблицы
-  database.py       подключение к базе
-  domain.py         общие классы и ошибки
-  container.py      сборка объектов
-  seed.py           пример данных
-  patterns/         паттерны GoF (builder, decorator, chain, template, observer)
-  templates/        HTML-страницы
-  static/           стили (CSS)
-tests/              тесты pytest
+  app.py            Flask app factory
+  routes.py         web routes (no SQL)
+  services.py       business logic
+  repositories.py   database access (all SQL here)
+  models.py         tables
+  database.py       database connection
+  domain.py         shared classes and errors
+  container.py      dependency wiring
+  seed.py           sample data
+  patterns/         GoF patterns (builder, decorator, chain, template, observer)
+  templates/        HTML templates
+  static/           stylesheets (CSS)
+tests/              pytest suite
+
 ```
 
-## Тесты
+## Tests
 
-Для каждого паттерна есть свои тесты (`test_builder`, `test_decorator`, `test_chain`, `test_template`, `test_observer`), а также тесты репозиториев, сервисов и сайта. Всего 61 тест, покрытие кода около 98% (нужно минимум 60%).
+Each pattern has dedicated tests (`test_builder`, `test_decorator`, `test_chain`, `test_template`, `test_observer`), alongside tests for repositories, services, and routes. There are 61 tests in total, with roughly 98% code coverage (60% minimum required).
 
-## Работа с Git
+## Git Workflow
 
-- В ветке `main` всегда рабочий код, который проходит тесты.
-- Каждая функция делается в своей ветке, например `feature/data-layer`.
-- Коммиты небольшие, с понятными сообщениями.
-- Слияние через pull request, у каждого участника есть свои коммиты.
+* `main` always holds working code that passes tests.
+* Each feature is developed in its own branch, e.g., `feature/data-layer`.
+* Commits are small with clear messages.
+* Changes merge via pull request, with each contributor owning their commits.
 
-## Команда
+## Team
 
-| Имя | Что сделал |
-|---|---|
-| Musilim Alisher | Repository, Chain of Responsibility; domain.py, models.py, database.py, repositories.py, patterns/chain.py, static/style.css
-| Shoraeva Asel | Decorator, Builder; patterns/decorator.py, patterns/builder.py, services.py, container.py, seed.py
-| Talgat Ramil | Template Method, Observer; patterns/template.py, patterns/observer.py, app.py, routes.py, run.py
+| Name | Contributions |
+| --- | --- |
+| Musilim Alisher | Repository, Chain of Responsibility; domain.py, models.py, database.py, repositories.py, patterns/chain.py, static/style.css |
+| Shoraeva Asel | Decorator, Builder; patterns/decorator.py, patterns/builder.py, services.py, container.py, seed.py |
+| Talgat Ramil | Template Method, Observer; patterns/template.py, patterns/observer.py, app.py, routes.py, run.py |
