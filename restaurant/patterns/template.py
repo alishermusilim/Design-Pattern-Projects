@@ -1,6 +1,5 @@
-# О паттерне: все блюда готовятся по одному порядку (заголовок, сборка, готовка, подача),
-# но напитки, закуски и горячее делают шаги по-разному. Базовый класс задаёт порядок,
-# а подклассы заполняют сами шаги. Новая станция (десерты) = ещё один подкласс.
+# Template: Each dish, despite being different, is prepared following a similar process
+# This gives a "template" rule for all items to follow
 
 from __future__ import annotations
 from abc import ABC, abstractmethod
