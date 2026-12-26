@@ -1,5 +1,4 @@
-# О файле: начальные данные (меню и столы), чтобы сайт не был пустым
-# при первом запуске.
+# Seed: Initial data (menu and tables) to ensure the site isn't empty upon its first launch.
 
 """Sample data so the website is usable on first run."""
 from __future__ import annotations
