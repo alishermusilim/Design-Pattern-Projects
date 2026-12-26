@@ -1,6 +1,5 @@
-# О паттерне: при новом заказе или смене статуса должно произойти несколько разных дел.
-# Сервис заказов только объявляет событие, а подписчики сами на него реагируют
-# (кухонный талон, история статусов). Нового подписчика добавляем без правки сервиса.
+# Observer: For each new order, we must notify the whole system about creation, modification or removal
+# Service sends out a notification about an event, the followers are notified about it
 
 from __future__ import annotations
 from abc import ABC, abstractmethod
