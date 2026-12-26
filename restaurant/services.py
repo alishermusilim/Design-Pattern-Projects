@@ -1,5 +1,4 @@
-# О файле: бизнес-логика (правила работы ресторана). Сервисы используют
-# репозитории и паттерны; ни SQL, ни Flask здесь нет.
+# Services: business logic (restaurant operating rules). Services make use of repositories and patterns; there is neither SQL nor Flask here.
 
 from __future__ import annotations
 
