@@ -120,10 +120,4 @@ Each pattern has dedicated tests (`test_builder`, `test_decorator`, `test_chain`
 * Commits are small with clear messages.
 * Changes merge via pull request, with each contributor owning their commits.
 
-## Team
-
-| Name | Contributions |
-| --- | --- |
-| Musilim Alisher | Repository, Chain of Responsibility; domain.py, models.py, database.py, repositories.py, patterns/chain.py, static/style.css |
-| Shoraeva Asel | Decorator, Builder; patterns/decorator.py, patterns/builder.py, services.py, container.py, seed.py |
-| Talgat Ramil | Template Method, Observer; patterns/template.py, patterns/observer.py, app.py, routes.py, run.py |
+By Musilim Alisher SIS 2409 КБ
