@@ -1,7 +1,6 @@
-# О файле: «сборочный цех». Создаёт репозитории, наблюдателей и сервисы
-# и связывает их друг с другом для одной сессии БД.
+# Container:  the "assembly factory." It creates repositories, observers, and services,
+# and links them together for a single database session.
 
-"""Wires repositories, observers and services together for one database session."""
 from __future__ import annotations
 
 from types import SimpleNamespace
