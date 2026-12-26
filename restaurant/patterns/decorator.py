@@ -1,6 +1,5 @@
-# О паттерне: у блюда может быть любой набор добавок (сыр, большая порция и т.д.).
-# Вместо класса на каждую комбинацию, каждая добавка "оборачивает" блюдо
-# и добавляет к описанию и цене своё. Обёртки можно складывать друг в друга.
+# Decorator: A dish can have many add-ons and additional items
+# Instead of creating a completely new class for every combination, we can wrap one item with another as an add-on
 
 from __future__ import annotations
 from abc import ABC, abstractmethod
