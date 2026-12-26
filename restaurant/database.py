@@ -1,5 +1,4 @@
-# О файле: подключение к базе данных (engine) и выдача сессий.
-
+# Database: database connection (engine) and session provision.
 from __future__ import annotations
 
 from sqlalchemy import create_engine, event
@@ -7,7 +6,7 @@ from sqlalchemy.orm import Session, sessionmaker
 
 from .models import Base
 
-# Хранит соединение с БД и выдаёт сессии (сессия = «разговор» с базой в рамках одного запроса).
+# Maintains a connection to the database and provides sessions
 class Database:
     def __init__(self, url: str):
         connect_args = {"check_same_thread": False} if url.startswith("sqlite") else {}
