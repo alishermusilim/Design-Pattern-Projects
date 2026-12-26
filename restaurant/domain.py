@@ -1,18 +1,16 @@
-# О файле: простые объекты предметной области (статусы, ошибки, черновик заказа).
-# Здесь нет ни базы данных, ни Flask: только правила и данные.
+# Domain: simple domain objects (statuses, errors, order draft).
+# There is no database or Flask here: only rules and data.
 
 from __future__ import annotations
 from dataclasses import dataclass, field
 
-# Общая ошибка, текст которой показываем пользователю.
+# If there happens to be an error
 class RestaurantError(Exception):
-    """Base class for errors that should be shown to the user."""
 
-# Ошибка проверки заказа (например, неверный стол или статус).
+# Order Error
 class OrderValidationError(RestaurantError):
-    """Raised when an order (or a part of it) is not acceptable."""
 
-# Возможные статусы заказа и правила переходов между ними.
+# Possible order statuses
 class OrderStatus:
     PLACED = "PLACED"
     PREPARING = "PREPARING"
@@ -38,11 +36,10 @@ class OrderStatus:
     def next_options(cls, current: str) -> list[str]:
         return [s for s in cls.ALL if s in cls.TRANSITIONS.get(current, set())]
 
-# Одна позиция черновика: блюдо, количество и цена уже с добавками.
+# Default Order Draft
 @dataclass
 class OrderLine:
-    """One dish in an order draft, already priced with its customizations."""
-
+    
     menu_item_id: int
     name: str
     kind: str
@@ -57,7 +54,7 @@ class OrderLine:
     def line_total_cents(self) -> int:
         return self.unit_price_cents * self.quantity
 
-# Черновик заказа: собран, но ещё не проверен и не сохранён в БД.
+# Order Draft, not yet saved in DB
 @dataclass
 class OrderDraft:
     """An order that has been assembled but not yet validated or saved."""
