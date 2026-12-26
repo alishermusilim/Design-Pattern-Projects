@@ -1,5 +1,7 @@
 # Table Service: Restaurant Ordering System
 
+PRESENTATION VIDEO: https://www.youtube.com/watch?v=pSRpQWEA4FQ
+
 A Python (Flask) web app. A waiter selects a table and dishes, adds customizations (for example, "double cheese"), and the order is sent to the kitchen. A manager can edit the menu.
 
 **Tech stack:** Python 3.11+, Flask, SQLite (via SQLAlchemy), pytest.
